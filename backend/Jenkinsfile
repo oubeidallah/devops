@@ -3,7 +3,7 @@ pipeline {
 
     environment {
         DOCKER_USER = 'oubeidallah'          // A MODIFIER (en minuscules)
-        IMAGE_NAME  = "${DOCKER_USER}/appgestion"
+        IMAGE_NAME  = "${DOCKER_USER}/devops"
         IMAGE_TAG   = "${BUILD_NUMBER}"
     }
 
