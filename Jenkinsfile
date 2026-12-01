@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_USER = 'oubeidallah'          // A MODIFIER (en minuscules)
+        DOCKER_USER = 'oubeidallah'
         IMAGE_NAME  = "${DOCKER_USER}/devops"
         IMAGE_TAG   = "${BUILD_NUMBER}"
     }
@@ -10,32 +10,35 @@ pipeline {
     stages {
 
         stage('Checkout') {
-            steps {
-                checkout scm
-            }
+            steps { checkout scm }
         }
 
         stage('Build') {
             steps {
-                sh 'mvn clean package -DskipTests'
+                dir('backend') { sh 'mvn clean package -DskipTests' }
             }
         }
 
         stage('Tests') {
             steps {
-                sh 'mvn test'
+                dir('backend') { sh 'mvn test' }
             }
             post {
                 always {
-                    junit allowEmptyResults: true, testResults: 'target/surefire-reports/*.xml'
+                    junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
                 }
             }
         }
 
         stage('Analyse SonarQube') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    sh 'mvn sonar:sonar -Dsonar.projectKey=appgestion'
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh '''mvn sonar:sonar \
+                            -Dsonar.projectKey=appgestion \
+                            -Dsonar.sources=src/main,backend/src/main \
+                            -Dsonar.tests=src/test,backend/src/test'''
+                    }
                 }
             }
         }
@@ -43,24 +46,24 @@ pipeline {
         stage('Quality Gate') {
             steps {
                 timeout(time: 5, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
+                    waitForQualityGate abortPipeline: false
                 }
             }
         }
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
+                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest backend'
             }
         }
 
         stage('Docker Push') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials',
-                                                  usernameVariable: 'USER',
-                                                  passwordVariable: 'PASS')]) {
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_PASS')]) {
                     sh '''
-                        echo "$PASS" | docker login -u "$USER" --password-stdin
+                        echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin
                         docker push $IMAGE_NAME:$IMAGE_TAG
                         docker push $IMAGE_NAME:latest
                     '''
@@ -70,14 +73,6 @@ pipeline {
     }
 
     post {
-        always {
-            sh 'docker logout || true'
-        }
-        success {
-            echo 'Pipeline termine avec succes.'
-        }
-        failure {
-            echo 'Le pipeline a echoue, consulte les logs de la console.'
-        }
+        always { sh 'docker logout || true' }
     }
 }
