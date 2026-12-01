@@ -34,7 +34,7 @@ pipeline {
             steps {
                 dir('backend') {
                     withSonarQubeEnv('SonarQube') {
-                        sh '''mvn sonar:sonar \
+                        sh '''mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
                             -Dsonar.projectKey=appgestion \
                             -Dsonar.sources=src/main,backend/src/main \
                             -Dsonar.tests=src/test,backend/src/test'''
