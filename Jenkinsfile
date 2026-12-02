@@ -30,14 +30,11 @@ pipeline {
             }
         }
 
-        stage('Analyse SonarQube') {
+                stage('Analyse SonarQube') {
             steps {
                 dir('backend') {
                     withSonarQubeEnv('SonarQube') {
-                        sh '''mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
-                            -Dsonar.projectKey=appgestion \
-                            -Dsonar.sources=src/main,backend/src/main \
-                            -Dsonar.tests=src/test,backend/src/test'''
+                        sh 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar -Dsonar.projectKey=appgestion'
                     }
                 }
             }
